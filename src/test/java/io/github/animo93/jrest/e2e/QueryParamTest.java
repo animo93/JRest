@@ -1,8 +1,11 @@
 package io.github.animo93.jrest.e2e;
 
+import com.github.tomakehurst.wiremock.WireMockServer;
 import io.github.animo93.jrest.api.JRest;
 import io.github.animo93.jrest.api.APIResponse;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.net.URISyntaxException;
@@ -14,12 +17,26 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @SuppressWarnings("unchecked")
 public class QueryParamTest {
+
+	private static WireMockServer wireMockServer;
+	private static String baseUrl;
+
+	@BeforeAll
+	static void startWireMock() {
+		wireMockServer = EchoWireMockSupport.start();
+		baseUrl = wireMockServer.baseUrl();
+	}
+
+	@AfterAll
+	static void stopWireMock() {
+		EchoWireMockSupport.stop(wireMockServer);
+	}
 	
 
 	@Test
 	public void testSingleQueryParam() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		APIResponse<Map<String,Object>> response = testInterface.singleQueryParamsCall("bar");
@@ -32,7 +49,7 @@ public class QueryParamTest {
 	@Test
 	public void testMultipleQueryParam() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		APIResponse<Map<String,Object>> response = testInterface.multipleQueryParamsCall("bar","pong");
@@ -45,7 +62,7 @@ public class QueryParamTest {
 	@Test
 	public void testMultipleQueryParamWithGlobalParams() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.addQueryParameter("ping", "pong")
 				.build(TestPostmanEchoAPIInterface.class);
 
@@ -59,7 +76,7 @@ public class QueryParamTest {
 	@Test
 	public void testNullQueryParam() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		APIResponse<Map<String,Object>> response = testInterface.singleQueryParamsCall(null);
@@ -72,7 +89,7 @@ public class QueryParamTest {
 	@Test
 	public void testInvalidQueryParamFailure() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 		
 		Exception exception = Assertions.assertThrows(InvalidParameterException.class, () -> {
@@ -86,7 +103,7 @@ public class QueryParamTest {
 	@Test
 	public void testEmptyQueryParamKeyFailure() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		APIResponse<Map<String,Object>> response = testInterface.emptyQueryKeyFailureCall("bar");
@@ -101,7 +118,7 @@ public class QueryParamTest {
 	@Test
 	public void testQueryParamKeyWithSpace() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		APIResponse<Map<String,Object>> response = testInterface.queryKeyWithSpaceCall("bar");
@@ -115,7 +132,7 @@ public class QueryParamTest {
 	@Test
 	public void testUnEncodedqueryKeyWithEncodedSetTrue_shouldThrowException() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
         assertThrows(URISyntaxException.class, () -> {
@@ -135,7 +152,7 @@ public class QueryParamTest {
 	@Test
 	public void testEncodedqueryKeyWithEncodedSetTrue() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		APIResponse<Map<String,Object>> response = testInterface.encodedqueryKeyWithEncodedSetTrueCall("bar");
@@ -149,7 +166,7 @@ public class QueryParamTest {
 	@Test
 	public void testSingleQueryMap() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		Map<String,String> queryMap = new HashMap<String,String>();
@@ -166,7 +183,7 @@ public class QueryParamTest {
 	@Test
 	public void testMultipleQueryMap() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		Map<String,String> queryMap = new HashMap<String,String>();
@@ -189,7 +206,7 @@ public class QueryParamTest {
 	@Test
 	public void testBothSingleQueryAndQueryMap() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		Map<String,String> queryMap = new HashMap<String,String>();
@@ -205,7 +222,7 @@ public class QueryParamTest {
 	@Test
 	public void testQueryMapAndQueryWithGlobalParams() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.addQueryParameter("tik", "tok")
 				.build(TestPostmanEchoAPIInterface.class);
 		
@@ -223,7 +240,7 @@ public class QueryParamTest {
 	@Test
 	public void testInvalidQueryMapFailure() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 		
 		
@@ -238,7 +255,7 @@ public class QueryParamTest {
 	@Test
 	public void testNullQueryMap() throws Exception {
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		APIResponse<Map<String,Object>> response = testInterface.singleQueryMapCall(null);
@@ -253,7 +270,7 @@ public class QueryParamTest {
 		Map<String,String> queryParamMap = new HashMap<>();
 		queryParamMap.put("foo","bar");
 
-        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.addQueryMap(queryParamMap)
 				.build(TestPostmanEchoAPIInterface.class);
 

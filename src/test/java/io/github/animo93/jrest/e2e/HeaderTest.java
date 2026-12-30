@@ -1,7 +1,10 @@
 package io.github.animo93.jrest.e2e;
 
+import com.github.tomakehurst.wiremock.WireMockServer;
 import io.github.animo93.jrest.api.JRest;
 import io.github.animo93.jrest.api.APIResponse;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -12,10 +15,24 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class HeaderTest {
 
+	private static WireMockServer wireMockServer;
+	private static String baseUrl;
+
+	@BeforeAll
+	static void startWireMock() {
+		wireMockServer = EchoWireMockSupport.start();
+		baseUrl = wireMockServer.baseUrl();
+	}
+
+	@AfterAll
+	static void stopWireMock() {
+		EchoWireMockSupport.stop(wireMockServer);
+	}
+
 	@Test
 	public void testSingleStaticHeaderKey() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 		final APIResponse<Map<String, Object>> response = testInterface.getCall();
 		assertTrue(((Map<String, String>) response.response().get("headers")).containsKey("x-foo"));
@@ -25,7 +42,7 @@ public class HeaderTest {
 	@Test
 	public void testSingleStaticHeaderValue() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		final APIResponse<Map<String, Object>> response = testInterface.getCall();
@@ -35,7 +52,7 @@ public class HeaderTest {
 	@Test
 	public void testMultipleStaticHeaderKey() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 		final APIResponse<Map<String, Object>> response = testInterface.getMultipleHeadersCall();
 		//final APIResponse<Map<String, Object>> response = testCall.execute();
@@ -47,7 +64,7 @@ public class HeaderTest {
 	@Test
 	public void testMultipleStaticHeaderValue() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 		final APIResponse<Map<String, Object>> response = testInterface.getMultipleHeadersCall();
 		//final APIResponse<Map<String, Object>> response = testCall.execute();
@@ -58,7 +75,7 @@ public class HeaderTest {
 	@Test
 	public void testFailureStaticHeader() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		assertThrows(RuntimeException.class, () -> {
@@ -69,7 +86,7 @@ public class HeaderTest {
 	@Test
 	public void testSingleDynamicHeaderKey() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 		final Map<String, String> testMap = new HashMap<>();
 		testMap.put("x-Foo", "Bar");
@@ -82,7 +99,7 @@ public class HeaderTest {
 	@Test
 	public void testSingleDynamicHeaderValue() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 		final Map<String, String> testMap = new HashMap<>();
 		testMap.put("x-Foo", "Bar");
@@ -96,7 +113,7 @@ public class HeaderTest {
 	@Test
 	public void testBothDynamicStaticHeadersKey() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 		final Map<String, String> testMap = new HashMap<>();
 		testMap.put("x-Foo", "Bar");
@@ -111,7 +128,7 @@ public class HeaderTest {
 	@Test
 	public void testBothDynamicStaticHeadersValue() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 		final Map<String, String> testMap = new HashMap<>();
 		testMap.put("x-Foo", "Bar");
@@ -127,7 +144,7 @@ public class HeaderTest {
 	@Test
 	public void testNoHeaders() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 		final Map<String, String> testMap = new HashMap<>();
 		testMap.put("x-Foo", "Bar");
@@ -141,7 +158,7 @@ public class HeaderTest {
 	@Test
 	public void testFailureDynamicHeader() throws Exception {
 
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
 				.build(TestPostmanEchoAPIInterface.class);
 
 		assertThrows(RuntimeException.class, () -> {

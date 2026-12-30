@@ -51,6 +51,7 @@
         <org.jacoco.version>0.8.13</org.jacoco.version>
         <commons-codec.version>1.19.0</commons-codec.version>
         <com.fasterxml.jackson.version>2.20.0-rc1</com.fasterxml.jackson.version>
+        <org.wiremock.version>3.13.3</org.wiremock.version>
 	</properties>
 
 
@@ -104,6 +105,13 @@
 			<version>${com.fasterxml.jackson.version}</version>
 		</dependency>
 
+		<dependency>
+			<groupId>org.wiremock</groupId>
+			<artifactId>wiremock-standalone</artifactId>
+			<version>${org.wiremock.version}</version>
+			<scope>test</scope>
+		</dependency>
+
 	</dependencies>
 
 	<build>
@@ -133,6 +141,22 @@
 						</path>
 					</annotationProcessorPaths>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>default-testCompile</id>
+                        <phase>test-compile</phase>
+                        <goals>
+                            <goal>testCompile</goal>
+                        </goals>
+                        <configuration>
+                            <!-- WireMock standalone bundles org.jspecify.annotations, causing JPMS split-package with JUnit 6 -->
+                            <useModulePath>false</useModulePath>
+                            <testExcludes>
+                                <testExclude>module-info.java</testExclude>
+                            </testExcludes>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
@@ -164,6 +188,10 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${org.apache.maven.plugins.maven-surefire.version}</version>
+                <configuration>
+                    <!-- Run tests on classpath to match default-testCompile (WireMock standalone JPMS split-package) -->
+                    <useModulePath>false</useModulePath>
+                </configuration>
             </plugin>
 			<plugin>
 				<groupId>org.jacoco</groupId>

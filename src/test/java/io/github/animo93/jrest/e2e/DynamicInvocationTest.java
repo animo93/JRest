@@ -1,8 +1,11 @@
 package io.github.animo93.jrest.e2e;
 
+import com.github.tomakehurst.wiremock.WireMockServer;
 import io.github.animo93.jrest.api.APIResponse;
 import io.github.animo93.jrest.api.JRest;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -14,9 +17,23 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 public class DynamicInvocationTest {
 
+    private static WireMockServer wireMockServer;
+    private static String baseUrl;
+
+    @BeforeAll
+    static void startWireMock() {
+        wireMockServer = EchoWireMockSupport.start();
+        baseUrl = wireMockServer.baseUrl();
+    }
+
+    @AfterAll
+    static void stopWireMock() {
+        EchoWireMockSupport.stop(wireMockServer);
+    }
+
     @Test
     public void testDynamicInvocation_noHeadersCall() throws Exception {
-        DynamicInvocationTestInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        DynamicInvocationTestInterface testInterface = new JRest.APIBuilder(baseUrl)
                 .buildDynamic(DynamicInvocationTestInterface.class,"noHeadersCall");
 
         APIResponse<Map<String,Object>> response = (APIResponse<Map<String, Object>>) testInterface.dynamicAPIInvocation();
@@ -27,7 +44,7 @@ public class DynamicInvocationTest {
 
     @Test
     public void testDynamicInvocation_bothQueryAndQueryMapCall() throws Exception {
-        DynamicInvocationTestInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        DynamicInvocationTestInterface testInterface = new JRest.APIBuilder(baseUrl)
                 .buildDynamic(DynamicInvocationTestInterface.class,
                         "bothQueryAndQueryMapCall",Map.class,String.class);
 
@@ -43,7 +60,7 @@ public class DynamicInvocationTest {
     @Test
     public void testDynamicInvocationForInvalidMethod() throws Exception {
         Assertions.assertThrows(NoSuchMethodException.class,() -> {
-            final DynamicInvocationTestInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+            final DynamicInvocationTestInterface testInterface = new JRest.APIBuilder(baseUrl)
                     .buildDynamic(DynamicInvocationTestInterface.class,"test");
 
             APIResponse<Map<String,Object>> response = (APIResponse<Map<String, Object>>) testInterface.dynamicAPIInvocation();
@@ -54,7 +71,7 @@ public class DynamicInvocationTest {
 
     @Test
     public void testDynamicInvocation_bothQueryAndQueryMapCallWithResponse() throws Exception {
-        DynamicInvocationTestInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        DynamicInvocationTestInterface testInterface = new JRest.APIBuilder(baseUrl)
                 .buildDynamic(DynamicInvocationTestInterface.class,
                         "bothQueryAndQueryMapCallWithResponse",Map.class,String.class);
 

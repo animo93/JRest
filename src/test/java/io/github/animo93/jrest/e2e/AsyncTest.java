@@ -1,8 +1,11 @@
 package io.github.animo93.jrest.e2e;
 
+import com.github.tomakehurst.wiremock.WireMockServer;
 import io.github.animo93.jrest.api.APICallBack;
 import io.github.animo93.jrest.api.APIResponse;
 import io.github.animo93.jrest.api.JRest;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -14,9 +17,23 @@ import static org.mockito.ArgumentMatchers.any;
 
 public class AsyncTest {
 
+    private static WireMockServer wireMockServer;
+    private static String baseUrl;
+
+    @BeforeAll
+    static void startWireMock() {
+        wireMockServer = EchoWireMockSupport.start();
+        baseUrl = wireMockServer.baseUrl();
+    }
+
+    @AfterAll
+    static void stopWireMock() {
+        EchoWireMockSupport.stop(wireMockServer);
+    }
+
     @Test
     public void testCallback_shouldInvokeCallBackOnSuccess() throws InterruptedException {
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
                 .build(TestPostmanEchoAPIInterface.class);
 
         CountDownLatch countDownLatch = new CountDownLatch(1);
@@ -40,8 +57,11 @@ public class AsyncTest {
 
     @Test
     public void testCallback_shouldInvokeCallBackOnFailure_whenExecutionFails() throws InterruptedException {
-        //Wrong url provided to simulate exception
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com1")
+        // Use a stopped local WireMock port so the request fails deterministically without external DNS.
+        WireMockServer stopped = EchoWireMockSupport.start();
+        String unreachableUrl = stopped.baseUrl();
+        EchoWireMockSupport.stop(stopped);
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(unreachableUrl)
                 .build(TestPostmanEchoAPIInterface.class);
 
         CountDownLatch countDownLatch = new CountDownLatch(1);
@@ -66,7 +86,7 @@ public class AsyncTest {
 
     @Test
     public void testFuture_shouldReturnFuture() throws Exception {
-        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder("https://postman-echo.com")
+        final TestPostmanEchoAPIInterface testInterface = new JRest.APIBuilder(baseUrl)
                 .build(TestPostmanEchoAPIInterface.class);
         Future<APIResponse<Map<String, Object>>> future = testInterface.testFuture();
         APIResponse<Map<String, Object>> response = future.get();
