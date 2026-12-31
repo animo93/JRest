@@ -14,6 +14,19 @@ This library is available on Maven Central Repository. You can add the following
 </dependency>
 ```
 
+### Choose the request path at runtime
+
+Use an empty endpoint and a single `@URL String` instead of a fixed path or `@Path` placeholders.
+
+```java
+@REQUEST(endpoint = "", type = HTTP_METHOD.GET)
+APIResponse<String> get(@URL String path, @Query("page") String page);
+```
+
+With a base URL of `https://example.org/api/`, calling `get("/groups", "2")`
+requests `https://example.org/api/groups?page=2`. The path may include an
+encoded query string. Absolute URLs, network-path references and fragments are rejected.
+
 License
 =======
 
