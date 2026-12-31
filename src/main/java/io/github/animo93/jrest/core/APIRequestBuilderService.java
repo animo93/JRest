@@ -12,6 +12,7 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidParameterException;
@@ -34,6 +35,7 @@ public final class APIRequestBuilderService {
     private final Object[] requestArgs;
     private final Parameter[] parameters;
     private final StringBuilder finalUrl;
+    private String querySeparator = "?";
     private final HTTP_METHOD httpMethod;
     private final Type returnType;
     private Map<String, String> requestHeadersMap;
@@ -49,13 +51,47 @@ public final class APIRequestBuilderService {
     private APIRequestBuilderService(final Object[] requestArgs, final Parameter[] parameters, final String baseUrl, final REQUEST request, final Type returnType) {
         this.requestArgs = requestArgs;
         this.parameters = parameters;
-        this.finalUrl = new StringBuilder(baseUrl).append(request.endpoint());
+        this.finalUrl = new StringBuilder(resolveUrl(baseUrl, request.endpoint()));
         this.httpMethod = request.type();
         this.returnType = returnType;
     }
 
     public static APIRequestBuilderService builder(final Object[] requestArgs, final Parameter[] parameters, final String baseUrl, final REQUEST request, final Type returnType) {
         return new APIRequestBuilderService(requestArgs,parameters,baseUrl,request,returnType);
+    }
+
+    private String resolveUrl(String baseUrl, String endpoint) {
+        String path = null;
+        boolean hasPathParameter = false;
+        for (int i = 0; i < parameters.length; i++) {
+            hasPathParameter |= parameters[i].isAnnotationPresent(Path.class);
+            if (!parameters[i].isAnnotationPresent(URL.class)) {
+                continue;
+            }
+            if (path != null || !endpoint.isEmpty()) {
+                throw new InvalidParameterException("Use one @URL with an empty @REQUEST endpoint");
+            }
+            if (parameters[i].getType() != String.class || !(requestArgs[i] instanceof String value) || value.isBlank()) {
+                throw new InvalidParameterException("@URL requires a non-empty String path");
+            }
+            path = value;
+        }
+        if (path == null) {
+            return baseUrl + endpoint;
+        }
+        if (hasPathParameter) {
+            throw new InvalidParameterException("@URL cannot be combined with @Path");
+        }
+        URI uri = URI.create(path);
+        if (uri.isAbsolute() || path.startsWith("//") || uri.getRawPath().isEmpty() || uri.getRawFragment() != null) {
+            throw new InvalidParameterException("@URL must be a path without a scheme, host or fragment");
+        }
+        String query = uri.getRawQuery();
+        if (query != null) {
+            querySeparator = query.isEmpty() || query.endsWith("&") ? "" : "&";
+        }
+        String prefix = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
+        return prefix + (path.startsWith("/") ? path.substring(1) : path);
     }
 
     public APIRequestBuilderService addPathParameters() throws Exception {
@@ -83,7 +119,7 @@ public final class APIRequestBuilderService {
     public APIRequestBuilderService addQueryParameters(Map<String,String> queryParams) throws UnsupportedEncodingException {
         var params = prepareQueryParamMap(queryParams);
         if(params != null && !params.isEmpty()) {
-            finalUrl.append("?");
+            finalUrl.append(querySeparator);
             params.forEach((k, v) -> finalUrl.append(k).append("=").append(v).append("&"));
             finalUrl.deleteCharAt(finalUrl.length()-1);
         }
